@@ -75,7 +75,9 @@ export async function runSyncStandings() {
   const syncLogRow = await prisma.syncLog.create({ data: { source: "sbs-standings-full" } });
 
   try {
-    const gameweek = await getCurrentGameweek();
+    // STANDINGS_GAMEWEEK re-syncs a past week by hand (e.g. "2026REG-14");
+    // for a bulk catch-up of finished weeks, scripts/finalize-weeks.ts is far faster.
+    const gameweek = process.env.STANDINGS_GAMEWEEK?.trim() || (await getCurrentGameweek());
     log(`[sync-standings] gameweek: ${gameweek}`);
 
     const draftIds: string[] = [];

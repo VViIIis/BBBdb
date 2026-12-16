@@ -98,6 +98,15 @@ export default async function OwnerPage({
   }
   const rankTallyEntries = [...rankTally.entries()].sort((a, b) => a[0] - b[0]);
 
+  // This owner's teams in SBS's playoff pods (Weeks 15-17), newest round first.
+  const playoffEntries = selectedSlug
+    ? await prisma.playoffEntry.findMany({
+        where: { seasonSlug: selectedSlug, ownerWallet: wallet },
+        select: { round: true, pod: true, sbsCardId: true, teamCardId: true, rank: true, started: true, advanceCount: true },
+        orderBy: [{ round: "desc" }, { pod: "asc" }],
+      })
+    : [];
+
   return (
     <main>
       <div className="mb-6 flex items-center gap-3">
@@ -116,6 +125,27 @@ export default async function OwnerPage({
           </Link>
         </div>
       </div>
+
+      {playoffEntries.length > 0 && (
+        <div className="mb-4 rounded-lg border border-banana-400/40 bg-banana-400/5 px-3 py-2">
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-banana-400">Playoff pods</div>
+          <div className="flex flex-wrap gap-2">
+            {playoffEntries.map((e) => (
+              <Link
+                key={`${e.round}-${e.pod}-${e.sbsCardId}`}
+                href={`/playoffs/${e.round}/${e.pod}?team=${encodeURIComponent(e.sbsCardId)}`}
+                className="rounded-full border border-ink-600 bg-ink-800 px-3 py-1 text-sm hover:border-banana-400"
+              >
+                {e.round === 3 ? "Finals" : `Wk ${14 + e.round}`} · Pod #{e.pod}
+                <span className="ml-1 text-xs text-zinc-500">
+                  #{e.teamCardId ?? e.sbsCardId}
+                  {e.started && e.rank != null && ` · ${ordinal(e.rank)}${e.rank <= e.advanceCount ? " ↑" : ""}`}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {seasons.length > 1 && (
         <div className="mb-4 flex flex-wrap gap-2">

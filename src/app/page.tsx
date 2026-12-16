@@ -254,6 +254,13 @@ export default async function LeaderboardPage({
                 ? " · no data yet — run `npm run sync:leaderboard` to pull the first snapshot."
                 : " · this season isn't live-scored — see the team pages for final results."}
           </p>
+          {season.isActive && weekNum != null && weekNum >= 15 && (
+            <p className="mt-1 text-sm">
+              <Link href="/playoffs" className="font-semibold text-banana-400 hover:underline">
+                The playoffs are on: find your pods and see who you&rsquo;re sweating →
+              </Link>
+            </p>
+          )}
           {weeklyPrizesActive && (
             <p className="mt-1 text-xs text-zinc-500">
               🏆 This week&rsquo;s top 5 by Weekly score win real cash — $

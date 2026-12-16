@@ -483,3 +483,77 @@ export function parseTeamName(teamName: string): { leaguePrefix: string; cardId:
     cardId: match?.[2] ?? null,
   };
 }
+
+/** One team in an SBS playoff pod, as /api/playoffs/pod returns it. */
+export interface SbsPlayoffRow {
+  cardId: string; // a token id, or a "special-*" pick id for Wheel/Promo picks
+  token: string | null; // the minted token id when SBS knows it
+  owner: string;
+  leagueName: string;
+  level: string;
+  seed: number | null;
+  via: string | null; // "league-1st" | "league-2nd" | "wildcard" | ...
+  regularSeasonPoints: number | null;
+  score: number;
+  rank: number | null;
+  advancing: boolean;
+  lineup: { pos: string; player: string; score: number }[];
+}
+
+export interface SbsPlayoffPod {
+  round: number;
+  pod: number;
+  gameweek: string;
+  started: boolean;
+  advance: number;
+  rows: SbsPlayoffRow[];
+}
+
+/**
+ * One playoff pod: GET /api/playoffs/pod?round=R&pod=N (found in
+ * sbsfantasy.com's own JS, confirmed live 2026-12-16). Round 1 = Week 15
+ * (273 pods of 10 for BBB IV, seeded in a snake: pod 1 has seeds 1, 546,
+ * 547, 1092, ...), round 2 = Week 16, and the top `advance` of each pod move
+ * on. Returns null for a pod that doesn't exist (SBS answers 404
+ * "pod not found"), which is how a walk finds the end of a round.
+ */
+export async function getPlayoffPod(round: number, pod: number): Promise<SbsPlayoffPod | null> {
+  const res = await fetch(`${BASE_URL}/api/playoffs/pod?round=${round}&pod=${pod}`, {
+    headers: { accept: "application/json" },
+    cache: "no-store",
+  });
+  // 404 "pod not found" past the last pod; 400 for a round SBS doesn't serve
+  // through this endpoint at all (round 3 / the finals, as of 2026-12-16).
+  if (res.status === 404 || res.status === 400) return null;
+  if (isRateLimitStatus(res.status)) {
+    throw Object.assign(new Error(`SBS API playoffs/pod ${round}/${pod} -> HTTP 429 (rate limited)`), { rateLimited: true });
+  }
+  if (!res.ok) throw new Error(`SBS API playoffs/pod ${round}/${pod} -> HTTP ${res.status}`);
+  const data: any = await res.json();
+  const rows: SbsPlayoffRow[] = (data?.rows ?? []).map((r: any) => ({
+    cardId: String(r?.cardId ?? ""),
+    token: r?.token != null && r.token !== "" ? String(r.token) : null,
+    owner: String(r?.owner ?? "").toLowerCase(),
+    leagueName: String(r?.leagueName ?? ""),
+    level: String(r?.level ?? ""),
+    seed: r?.seed != null ? Number(r.seed) : null,
+    via: r?.via != null ? String(r.via) : null,
+    regularSeasonPoints: r?.regularSeasonPoints != null ? Number(r.regularSeasonPoints) : null,
+    score: Number(r?.score ?? 0),
+    rank: r?.rank != null ? Number(r.rank) : null,
+    advancing: !!r?.advancing,
+    lineup: (r?.lineup ?? []).map((l: any) => ({
+      pos: String(l?.pos ?? ""),
+      player: String(l?.player ?? ""),
+      score: Number(l?.score ?? 0),
+    })),
+  }));
+  return {
+    round: Number(data?.round ?? round),
+    pod: Number(data?.pod ?? pod),
+    gameweek: String(data?.gameweek ?? ""),
+    started: !!data?.started,
+    advance: Number(data?.advance ?? 2),
+    rows: rows.filter((r) => r.cardId),
+  };
+}

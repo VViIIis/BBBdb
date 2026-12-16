@@ -16,6 +16,8 @@
     "sync:sbs-trades": "tsx scripts/sync-sbs-trades.ts",
     "sync:scores": "tsx scripts/sync-scores.ts",
     "sync:all": "npm run sync:leaderboard && npm run sync:standings && npm run sync:collection && npm run sync:sales && npm run sync:sbs-trades && npm run sync:scores",
+    "sync:playoffs": "tsx scripts/sync-playoffs.ts",
+    "sync:finalize": "tsx scripts/finalize-weeks.ts",
     "import:season": "tsx scripts/import-season.ts",
     "import:bbb3-history": "tsx scripts/import-bbb3-history.ts",
     "prisma:generate": "prisma generate",

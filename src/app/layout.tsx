@@ -33,6 +33,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <a href="/" className="hover:text-banana-400">
                 Leaderboard
               </a>
+              <a href="/playoffs" className="font-semibold text-banana-400 hover:text-banana-500">
+                Playoffs
+              </a>
               <a href="/winnings" className="hover:text-banana-400">
                 Winnings
               </a>

@@ -215,3 +215,37 @@ model TeamPositionScore {
   @@unique([gameId, team, slot])
   @@index([gameId])
 }
+
+/// One team in one SBS playoff pod (Week 15 = round 1, Week 16 = round 2,
+/// Week 17 = round 3 / finals), straight from sbsfantasy.com's
+/// /api/playoffs/pod. Written by src/lib/jobs/syncPlayoffs.ts, which
+/// replaces a whole round at a time. No foreign key to Team on purpose:
+/// Wheel/Promo picks come back under SBS's own "special-*" ids, and
+/// teamCardId is only filled in when it matches one of our Team rows.
+model PlayoffEntry {
+  id                  String   @id @default(cuid())
+  seasonSlug          String
+  round               Int // 1 = Week 15 pod, 2 = Week 16 pod, 3 = Week 17 finals
+  pod                 Int // SBS's playoff pod number within the round
+  gameweek            String // e.g. "2026REG-15"
+  started             Boolean // SBS's flag: has this round's week kicked off
+  advanceCount        Int // how many teams in the pod move on (SBS's "advance")
+  sbsCardId           String // SBS's id for the entry (a token id, or "special-*")
+  teamCardId          String? // our Team.cardId when the entry maps to one
+  ownerWallet         String
+  leagueName          String // the regular-season pod it came from, e.g. "BBB #449"
+  level               String
+  seed                Int?
+  via                 String? // "league-1st" | "league-2nd" | "wildcard" | ...
+  regularSeasonPoints Float?
+  score               Float // playoff score for this round's week
+  rank                Int? // place within the playoff pod
+  advancing           Boolean
+  lineup              Json // [{ pos, player: "DAL WR1", score }]
+  updatedAt           DateTime @updatedAt
+
+  @@unique([seasonSlug, round, pod, sbsCardId])
+  @@index([seasonSlug, round, pod])
+  @@index([seasonSlug, ownerWallet])
+  @@index([seasonSlug, teamCardId])
+}
